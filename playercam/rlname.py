@@ -240,3 +240,15 @@ def rl_account():
         return {"found": True, **found}
     return {"found": False, "running": True, "account": (found or {}).get("account", ""),
             "why": "Rocket League is open but your name couldn't be read: type it instead."}
+
+
+def local_names():
+    """The player's own names this PC knows (now: the Steam account signed
+    in), for picking theirs out of the names a HUD lists (Call of Duty)."""
+    if sys.platform != "win32":
+        return []
+    try:
+        steam = _steam_account()
+    except Exception:
+        return []
+    return [steam["name"]] if steam and steam.get("name") else []

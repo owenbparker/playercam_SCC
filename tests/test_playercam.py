@@ -28,6 +28,10 @@ class PlayerCamAppTests(unittest.TestCase):
                     self.assertTrue(r.read())
             with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/riot/account", timeout=10) as r:
                 self.assertIn("error", json.loads(r.read()))
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/rl/account", timeout=10) as r:
+                self.assertIn("found", json.loads(r.read()))
+            with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/local-names", timeout=10) as r:
+                self.assertIsInstance(json.loads(r.read())["names"], list)
         finally:
             httpd.shutdown()
 
