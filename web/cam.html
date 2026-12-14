@@ -125,6 +125,17 @@
   .name-chips button.on { background: var(--pill); color: #000; font-weight: 600; }
   .name-chips button small { color: var(--muted); margin-left: 6px; }
   .name-chips button.on small { color: #3a3a3c; }
+  /* EA SPORTS FC: one player a team, so a team is picked by its logo. */
+  .fc-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+  .fc-teams button { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 10px; border-radius: 14px;
+                     background: var(--well); border: 2px solid transparent; font-size: 13px; color: #d1d1d6; }
+  .fc-teams button:hover { border-color: rgba(255,255,255,.3); }
+  .fc-teams button.on { border-color: var(--green); color: #fff; font-weight: 600; }
+  .fc-teams button img { width: 96px; height: 96px; object-fit: contain; }
+  .fc-teams button .ph { width: 96px; height: 96px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.06);
+                         font-size: 30px; font-weight: 800; color: #fff; }
+  .fc-teams .wait { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; }
+  #fc-name { margin-top: 10px; }
   .status { font-size: 12px; color: var(--muted); }
   .status.ok { color: var(--green); }
   .status.bad { color: #ffcf66; }
@@ -153,7 +164,7 @@
   #picker button b { display: block; font-size: 15px; }
   #picker button small { color: var(--muted); font-size: 12px; }
   body.picking main, body:not(.picking) #picker, body.picking #switch-game { display: none; }
-  body:not(.game-lol) .lol-only, body:not(.game-val) .val-only, body:not(.game-cod) .cod-only, body:not(.game-rl) .rl-only { display: none !important; }
+  body:not(.game-lol) .lol-only, body:not(.game-val) .val-only, body:not(.game-cod) .cod-only, body:not(.game-rl) .rl-only, body:not(.game-eafc) .eafc-only { display: none !important; }
 </style>
 </head>
 <body>
@@ -176,6 +187,7 @@
   <button data-game="val" title="VALORANT"><img src="assets/games/valorant.svg" alt=""><span><b>VALORANT</b><small>Connects by your Riot ID</small></span></button>
   <button data-game="cod" title="Call of Duty"><img src="assets/games/cod.svg" alt=""><span><b>Call of Duty</b><small>Connects by your in-game name</small></span></button>
   <button data-game="rl" title="Rocket League"><img src="assets/games/rl.svg" alt=""><span><b>Rocket League</b><small>Connects by your in-game name</small></span></button>
+  <button data-game="eafc" title="EA SPORTS FC"><img src="assets/games/eafc.svg" alt=""><span><b>EA SPORTS FC</b><small>Tap your team's logo</small></span></button>
 </div>
 <main>
   <div class="state" id="state"><span class="dot"></span><div><div class="big" id="live">Not on the HUD yet</div><span class="status" id="status"></span></div></div>
@@ -195,7 +207,7 @@
     </div>
   </section>
   <section class="step" id="step-seat">
-    <div class="h"><span class="n"></span><span class="lol-only">Your seat</span><span class="val-only">Riot ID</span><span class="cod-only">In-game name</span><span class="rl-only">In-game name</span>
+    <div class="h"><span class="n"></span><span class="lol-only">Your seat</span><span class="val-only">Riot ID</span><span class="cod-only">In-game name</span><span class="rl-only">In-game name</span><span class="eafc-only">Your team</span>
       <span class="v"><span class="sum" id="seat-sum"></span><button class="change" type="button">Change</button></span></div>
     <div class="bd">
       <div class="segc lol-only" id="team"><button data-side="left">Left team</button><button data-side="right">Right team</button></div>
@@ -208,6 +220,8 @@
       <input id="cod-name" class="cod-only" spellcheck="false" autocomplete="off" placeholder="Your name in Call of Duty" aria-label="In-game name">
       <div class="name-chips cod-only" id="cod-names"></div>
       <input id="rl-name" class="rl-only" spellcheck="false" autocomplete="off" placeholder="Your name in Rocket League (Epic / Steam)" aria-label="In-game name">
+      <div class="fc-teams eafc-only" id="fc-teams"></div>
+      <input id="fc-name" class="eafc-only" spellcheck="false" autocomplete="off" maxlength="32" placeholder="Your name (shows on the overlay)" aria-label="Your name">
       <div class="riot-row rl-row rl-only app-only"><button id="rl-find" class="btn sm" type="button" hidden>Find from Rocket League</button>
         <span class="status" id="rl-status"></span></div>
     </div>
@@ -245,7 +259,8 @@ let base = "", seat = stored("camSeat") || "", claim = !!seat, stream = null, te
 // The game: the app asks on launch; in a browser the page comes from the
 // League HUD itself. Each game's HUD app has its own address and port.
 const GAMES = { lol: { port: 8777, logo: "assets/games/lol.svg" }, val: { port: 8778, logo: "assets/games/valorant.svg" },
-                cod: { port: 8780, logo: "assets/games/cod.svg" }, rl: { port: 8781, logo: "assets/games/rl.svg" } };
+                cod: { port: 8780, logo: "assets/games/cod.svg" }, rl: { port: 8781, logo: "assets/games/rl.svg" },
+                eafc: { port: 8789, logo: "assets/games/eafc.svg" } };
 // VALORANT and Call of Duty cams connect by the player's name in the game
 // (their Riot ID; their in-game name), not by a seat.
 const byName = () => GAME === "val" || GAME === "cod" || GAME === "rl";
@@ -309,6 +324,7 @@ const opened = {};   // step id -> opened with Change
 let peek = false;    // the preview, asked for while everything's set up
 
 function seatSummary() {
+  if (GAME === "eafc") return fcTeam ? [fcTeam, fcName].filter(Boolean).join(" · ") : "";
   if (byName()) return riotId;
   if (!seat) return lolAuto && lolRiot ? `${lolRiot} · seat picked when the game starts` : "";
   const [side, slot] = seat.split("-");
@@ -340,8 +356,10 @@ for (const id of ["step-gfx", "step-seat", "step-cam"])
 
 function drawState() {
   const left = drawSteps(), live = viewing() > 0, ready = online && !left;
-  const on = { lol: "The action is on you", val: "The observer is spectating you", cod: "The observer is spectating you", rl: "The observer is spectating you" };
-  const show = { lol: "the action is on you", val: "the observer spectates you", cod: "the observer spectates you", rl: "the observer spectates you" };
+  const on = { lol: "The action is on you", val: "The observer is spectating you", cod: "The observer is spectating you", rl: "The observer is spectating you",
+               eafc: "Your cam is on the overlay" };
+  const show = { lol: "the action is on you", val: "the observer spectates you", cod: "the observer spectates you", rl: "the observer spectates you",
+                 eafc: "the overlay shows the cams" };
   $("state").className = "state" + (live ? " live" : ready ? " ready" : "");
   $("live").textContent = live ? "ON THE HUD" : ready ? "Ready" : "Not on the HUD yet";
   const st = $("status");
@@ -781,6 +799,7 @@ function handleVal(r) {
 }
 
 function handle(r) {
+  if (GAME === "eafc") return handleFc(r);
   if (byName()) return handleVal(r);
   claim = false;
   online = true;
@@ -810,7 +829,8 @@ async function loop() {
     }
     try {
       // A poll cut short by a change of seat or address still gets handled.
-      const body = byName()
+      const body = GAME === "eafc" ? { id: ME, team: fcTeam, name: fcName, label: cameraLabel(), wait: online && !fcFresh ? 20 : 0 }
+        : byName()
         ? { id: ME, riot_id: riotId, label: cameraLabel(), wait: online ? 20 : 0,
             ...(GAME === "rl" && rlAccount ? { account: rlAccount } : {}) }
         : { id: ME, seat, claim, label: cameraLabel(), wait: online && !claim ? 20 : 0,
@@ -837,7 +857,7 @@ function cameraLabel() {
 addEventListener("pagehide", () => {
   if (base && navigator.sendBeacon)
     navigator.sendBeacon(base + "/api/cam/poll", new Blob([JSON.stringify(
-      byName() ? { id: ME, riot_id: "", wait: 0 } : { id: ME, seat: "", claim: true, wait: 0 })], { type: "text/plain" }));
+      GAME === "eafc" ? { id: ME, team: "", wait: 0 } : byName() ? { id: ME, riot_id: "", wait: 0 } : { id: ME, seat: "", claim: true, wait: 0 })], { type: "text/plain" }));
 });
 
 async function start() {
@@ -926,7 +946,7 @@ async function findHud() {
 function pickGame(game) {
   const changed = GAME && GAME !== game;
   GAME = game;
-  document.body.classList.remove("picking", "game-lol", "game-val", "game-cod", "game-rl");
+  document.body.classList.remove("picking", "game-lol", "game-val", "game-cod", "game-rl", "game-eafc");
   document.body.classList.add(`game-${game}`);
   $("game-logo").src = GAMES[game].logo;
   // (The address used to be stored for League only.)
@@ -951,6 +971,64 @@ $("switch-game").onclick = () => {
   document.body.classList.add("picking");
   for (const b of document.querySelectorAll("#picker button")) b.onclick = () => pickGame(b.dataset.game);
 };
+
+// --- EA SPORTS FC: the player's team, by its logo ------------------------------
+// One player a team plays at a time, so the cam is the team's: the HUD lists
+// the match's two teams (as the GFX Engine's Global has them) and the player
+// taps theirs. The name typed here takes over their name on the overlay.
+let fcTeam = stored("camFcTeam") || "", fcName = stored("camFcName") || "", fcTeams = [], fcKey = "";
+let fcFresh = true;   // (a team or name just picked: ask the HUD at once, not after the long wait)
+$("fc-name").value = fcName;
+$("fc-name").addEventListener("change", e => {
+  fcName = e.target.value.trim().replace(/\s+/g, " ").slice(0, 32);
+  e.target.value = fcName;
+  store("camFcName", fcName || undefined);
+  fcFresh = true;
+  wake();
+});
+const fcSame = (a, b) => String(a || "").trim().replace(/\s+/g, " ").toLowerCase() === String(b || "").trim().replace(/\s+/g, " ").toLowerCase();
+function pickFcTeam(name) {
+  fcTeam = name;
+  store("camFcTeam", name || undefined);
+  fcFresh = true;
+  // (kept open for their name, which is optional: Done folds it)
+  if (name && !fcName) opened["step-seat"] = true;
+  status(`Connecting for ${name}…`);
+  drawFcTeams();
+  wake();
+}
+function drawFcTeams() {
+  const key = JSON.stringify([fcTeams, fcTeam, base]);
+  if (key === fcKey) return;
+  fcKey = key;
+  const box = $("fc-teams");
+  if (!fcTeams.length) {
+    box.innerHTML = `<div class="wait">${online ? "Waiting for the match's teams (the GFX operator sets them)." : "Connect to the HUD to see the teams."}</div>`;
+    return;
+  }
+  const pic = l => !l ? "" : /^(https?:|data:)/.test(l) ? l : `${base}/${l.replace(/^\//, "")}`;
+  box.innerHTML = fcTeams.map((t, i) => `<button type="button" data-i="${i}" class="${fcSame(t.name, fcTeam) ? "on" : ""}" title="${esc(t.name)}">`
+    + (t.logo ? `<img src="${esc(pic(t.logo))}" alt="">` : `<span class="ph">${esc((t.short || t.name).slice(0, 3).toUpperCase())}</span>`)
+    + `<span>${esc(t.short || t.name)}</span></button>`).join("");
+  for (const b of box.querySelectorAll("button")) b.onclick = () => pickFcTeam(fcTeams[b.dataset.i].name);
+}
+function handleFc(r) {
+  online = true;
+  fcFresh = false;
+  fcTeams = r.teams || [];
+  // (a team picked for another match: kept, but it isn't on the HUD until it plays)
+  const playing = fcTeam && fcTeams.some(t => fcSame(t.name, fcTeam));
+  status(!fcTeam ? "Tap your team's logo to connect." : !playing ? `Connected. ${fcTeam} isn't in the match on the HUD right now: tap your team.`
+         : r.on_air ? `On the overlay for ${fcTeam}` : `Connected for ${fcTeam}. Your cam shows when the overlay shows the cams.`, playing || !fcTeam ? "ok" : "bad");
+  for (const m of r.messages) {
+    if (m.type === "offer") answer(m).catch(() => {});
+    else if (m.type === "camctl") queueControl(m);
+    else if (m.type === "bye" && viewers[m.from]) { viewers[m.from].close(); delete viewers[m.from]; }
+    else if (m.type === "replaced") status("Another Player Cam connected for your team.", "bad");
+  }
+  drawFcTeams();
+  drawSeat();
+}
 
 // --- VALORANT: the player's Riot ID ------------------------------------------
 $("riot-id").value = riotId;
