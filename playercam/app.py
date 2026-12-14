@@ -22,7 +22,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from . import camprops
+from . import camprops, rlname
 from .config import DATA_DIR, web_file
 from .log import log
 from .updater import Updater, clean_up_old_update
@@ -162,6 +162,16 @@ def make_handler(updater):
                 return self._send(self._state())
             if path == "/api/riot/account":
                 return self._send(json.dumps(riot_account()))
+            if path == "/api/rl/account":
+                # The Rocket League account playing on this PC (fills in the in-game name).
+                try:
+                    return self._send(json.dumps(rlname.rl_account()))
+                except Exception as e:
+                    log(f"Rocket League name: {e!r}", "warn")
+                    return self._send(json.dumps({"found": False, "running": False, "why": "Type your name instead."}))
+            if path == "/api/local-names":
+                # This PC's own account names (Call of Duty: picks the player's name out of the HUD's list).
+                return self._send(json.dumps({"names": rlname.local_names()}))
             if path == "/api/camprops":
                 # The camera's driver settings the browser can't reach (gain...).
                 label = (parse_qs(urlparse(self.path).query).get("label") or [""])[0]
