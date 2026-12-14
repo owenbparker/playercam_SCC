@@ -145,6 +145,13 @@ begin
 
   Code := RunHidden('powershell.exe', '-NoProfile -ExecutionPolicy Bypass -Command "Expand-Archive -LiteralPath '''
     + Tmp + '\{#ZipName}'' -DestinationPath ''' + Tmp + '\new'' -Force"');
+  { Where PowerShell's Expand-Archive leaves nothing (seen on newer Windows
+    images), Windows' own tar.exe unpacks the zip instead. }
+  if ((Code <> 0) or not FileExists(Tmp + '\new\PlayerCam.exe'))
+     and FileExists(ExpandConstant('{sysnative}\tar.exe')) and ForceDirectories(Tmp + '\new') then begin
+    Log('Expand-Archive left no PlayerCam.exe (code ' + IntToStr(Code) + '); unpacking with tar.exe');
+    Code := RunHidden(ExpandConstant('{sysnative}\tar.exe'), '-xf "' + Tmp + '\{#ZipName}" -C "' + Tmp + '\new"');
+  end;
   if (Code <> 0) or not FileExists(Tmp + '\new\PlayerCam.exe') then begin
     Result := 'Couldn''t unpack the download (code ' + IntToStr(Code) + ').';
     Exit;
