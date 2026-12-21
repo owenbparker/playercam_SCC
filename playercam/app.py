@@ -36,7 +36,7 @@ FILES = {"/cam": "cam.html", "/update.js": "update.js", "/fonts/Inter.ttf": "fon
          "/assets/playercam_icon.png": "assets/playercam_icon.png",
          "/assets/games/lol.svg": "assets/games/lol.svg", "/assets/games/valorant.svg": "assets/games/valorant.svg",
          "/assets/games/cod.svg": "assets/games/cod.svg", "/assets/games/rl.svg": "assets/games/rl.svg",
-         "/assets/games/eafc.svg": "assets/games/eafc.svg"}
+         "/assets/games/eafc.svg": "assets/games/eafc.svg", "/assets/games/cs2.svg": "assets/games/cs2.svg"}
 
 
 # --- the player's Riot account (VALORANT) -----------------------------------
@@ -108,14 +108,14 @@ def open_riot_client():
     subprocess.Popen([exe], close_fds=True)
 
 
-HUD_PORTS = {"lol": 8777, "val": 8778, "cod": 8780, "rl": 8781, "eafc": 8789}
+HUD_PORTS = {"lol": 8777, "val": 8778, "cod": 8780, "rl": 8781, "eafc": 8789, "cs2": 8802}
 
 
 def find_huds_for(game):
     """[{"ip", "url", "teams"}] of the GFX PCs running the game's HUD (not
     observer PCs) on this PC's networks."""
     from .discover import find_huds
-    key = {"val": "game", "cod": "scanner", "rl": "game", "eafc": "teams"}.get(game, "detail")   # (what each HUD's state carries)
+    key = {"val": "game", "cod": "scanner", "rl": "game", "eafc": "teams", "cs2": "sides"}.get(game, "detail")   # (what each HUD's state carries)
 
     def is_gfx(state):
         return key in state and (state.get("app") or {}).get("role") != "observer"
