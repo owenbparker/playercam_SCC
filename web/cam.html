@@ -164,7 +164,7 @@
   #picker button b { display: block; font-size: 15px; }
   #picker button small { color: var(--muted); font-size: 12px; }
   body.picking main, body:not(.picking) #picker, body.picking #switch-game { display: none; }
-  body:not(.game-lol) .lol-only, body:not(.game-val) .val-only, body:not(.game-cod) .cod-only, body:not(.game-rl) .rl-only, body:not(.game-eafc) .eafc-only { display: none !important; }
+  body:not(.game-lol) .lol-only, body:not(.game-val) .val-only, body:not(.game-cod) .cod-only, body:not(.game-rl) .rl-only, body:not(.game-eafc) .eafc-only, body:not(.game-cs2) .cs2-only { display: none !important; }
 </style>
 </head>
 <body>
@@ -187,6 +187,7 @@
   <button data-game="val" title="VALORANT"><img src="assets/games/valorant.svg" alt=""><span><b>VALORANT</b><small>Connects by your Riot ID</small></span></button>
   <button data-game="cod" title="Call of Duty"><img src="assets/games/cod.svg" alt=""><span><b>Call of Duty</b><small>Connects by your in-game name</small></span></button>
   <button data-game="rl" title="Rocket League"><img src="assets/games/rl.svg" alt=""><span><b>Rocket League</b><small>Connects by your in-game name</small></span></button>
+  <button data-game="cs2" title="Counter-Strike 2"><img src="assets/games/cs2.svg" alt=""><span><b>Counter-Strike 2</b><small>Connects by your in-game name</small></span></button>
   <button data-game="eafc" title="EA SPORTS FC"><img src="assets/games/eafc.svg" alt=""><span><b>EA SPORTS FC</b><small>Tap your team's logo</small></span></button>
 </div>
 <main>
@@ -207,7 +208,7 @@
     </div>
   </section>
   <section class="step" id="step-seat">
-    <div class="h"><span class="n"></span><span class="lol-only">Your seat</span><span class="val-only">Riot ID</span><span class="cod-only">In-game name</span><span class="rl-only">In-game name</span><span class="eafc-only">Your team</span>
+    <div class="h"><span class="n"></span><span class="lol-only">Your seat</span><span class="val-only">Riot ID</span><span class="cod-only">In-game name</span><span class="rl-only">In-game name</span><span class="eafc-only">Your team</span><span class="cs2-only">In-game name</span>
       <span class="v"><span class="sum" id="seat-sum"></span><button class="change" type="button">Change</button></span></div>
     <div class="bd">
       <div class="segc lol-only" id="team"><button data-side="left">Left team</button><button data-side="right">Right team</button></div>
@@ -219,6 +220,7 @@
         <span class="status" id="riot-status"></span></div>
       <input id="cod-name" class="cod-only" spellcheck="false" autocomplete="off" placeholder="Your name in Call of Duty" aria-label="In-game name">
       <div class="name-chips cod-only" id="cod-names"></div>
+      <input id="cs2-name" class="cs2-only" spellcheck="false" autocomplete="off" maxlength="32" placeholder="Your name in CS2 (your Steam name)" aria-label="In-game name">
       <input id="rl-name" class="rl-only" spellcheck="false" autocomplete="off" placeholder="Your name in Rocket League (Epic / Steam)" aria-label="In-game name">
       <div class="fc-teams eafc-only" id="fc-teams"></div>
       <input id="fc-name" class="eafc-only" spellcheck="false" autocomplete="off" maxlength="32" placeholder="Your name (shows on the overlay)" aria-label="Your name">
@@ -260,12 +262,12 @@ let base = "", seat = stored("camSeat") || "", claim = !!seat, stream = null, te
 // League HUD itself. Each game's HUD app has its own address and port.
 const GAMES = { lol: { port: 8777, logo: "assets/games/lol.svg" }, val: { port: 8778, logo: "assets/games/valorant.svg" },
                 cod: { port: 8780, logo: "assets/games/cod.svg" }, rl: { port: 8781, logo: "assets/games/rl.svg" },
-                eafc: { port: 8789, logo: "assets/games/eafc.svg" } };
+                eafc: { port: 8789, logo: "assets/games/eafc.svg" }, cs2: { port: 8802, logo: "assets/games/cs2.svg" } };
 // VALORANT and Call of Duty cams connect by the player's name in the game
 // (their Riot ID; their in-game name), not by a seat.
-const byName = () => GAME === "val" || GAME === "cod" || GAME === "rl";
+const byName = () => GAME === "val" || GAME === "cod" || GAME === "rl" || GAME === "cs2";
 // (where each game's name is kept on this PC)
-const NAME_KEY = { val: "camRiotId", cod: "camCodName", rl: "camRlName" };
+const NAME_KEY = { val: "camRiotId", cod: "camCodName", rl: "camRlName", cs2: "camCs2Name" };
 let GAME = APP ? "" : "lol";
 let riotId = stored("camRiotId") || "", matched = null;   // (in Call of Duty: their in-game name)
 // (League: the Riot ID the HUD finds the player's seat by; see findLolRiotId)
@@ -357,9 +359,9 @@ for (const id of ["step-gfx", "step-seat", "step-cam"])
 function drawState() {
   const left = drawSteps(), live = viewing() > 0, ready = online && !left;
   const on = { lol: "The action is on you", val: "The observer is spectating you", cod: "The observer is spectating you", rl: "The observer is spectating you",
-               eafc: "Your cam is on the overlay" };
+               cs2: "The observer is spectating you", eafc: "Your cam is on the overlay" };
   const show = { lol: "the action is on you", val: "the observer spectates you", cod: "the observer spectates you", rl: "the observer spectates you",
-                 eafc: "the overlay shows the cams" };
+                 cs2: "the observer spectates you", eafc: "the overlay shows the cams" };
   $("state").className = "state" + (live ? " live" : ready ? " ready" : "");
   $("live").textContent = live ? "ON THE HUD" : ready ? "Ready" : "Not on the HUD yet";
   const st = $("status");
@@ -786,14 +788,14 @@ function handleVal(r) {
   if (GAME === "cod") drawCodNames(r.names || []);
   matched = r.player || null;
   status(!r.riot_id ? (GAME === "rl" && APP && rlAuto ? "Open Rocket League: your in-game name fills in by itself (or type it)."
-                       : GAME === "cod" || GAME === "rl" ? "Enter your in-game name to connect." : "Enter your Riot ID (Name#TAG) to connect.")
+                       : GAME === "cod" || GAME === "rl" || GAME === "cs2" ? "Enter your in-game name to connect." : "Enter your Riot ID (Name#TAG) to connect.")
          : matched ? `On the HUD at ${base} as ${matched.name} (${matched.team_name || matched.team})`
          : `Connected to the HUD at ${base} as ${r.riot_id}. Your cam shows once you're in the match.`, r.riot_id ? "ok" : "");
   for (const m of r.messages) {
     if (m.type === "offer") answer(m).catch(() => {});
     else if (m.type === "camctl") queueControl(m);
     else if (m.type === "bye" && viewers[m.from]) { viewers[m.from].close(); delete viewers[m.from]; }
-    else if (m.type === "replaced") status(GAME === "cod" || GAME === "rl" ? "Your name connected from another PC." : "Your Riot ID connected from another PC.", "bad");
+    else if (m.type === "replaced") status(GAME === "cod" || GAME === "rl" || GAME === "cs2" ? "Your name connected from another PC." : "Your Riot ID connected from another PC.", "bad");
   }
   drawSeat();
 }
@@ -946,7 +948,7 @@ async function findHud() {
 function pickGame(game) {
   const changed = GAME && GAME !== game;
   GAME = game;
-  document.body.classList.remove("picking", "game-lol", "game-val", "game-cod", "game-rl", "game-eafc");
+  document.body.classList.remove("picking", "game-lol", "game-val", "game-cod", "game-rl", "game-eafc", "game-cs2");
   document.body.classList.add(`game-${game}`);
   $("game-logo").src = GAMES[game].logo;
   // (The address used to be stored for League only.)
@@ -1057,6 +1059,15 @@ function setCodName(text) {
   wake();
 }
 $("cod-name").addEventListener("change", e => setCodName(e.target.value));
+
+// --- Counter-Strike 2: the player's in-game name (their Steam name) -------------
+$("cs2-name").value = stored("camCs2Name") || "";
+$("cs2-name").addEventListener("change", e => {
+  const clean = (e.target.value || "").trim().replace(/\s+/g, " ").slice(0, 32);
+  $("cs2-name").value = clean;
+  store("camCs2Name", clean || undefined);
+  if (GAME === "cs2") { riotId = clean; online = false; wake(); }
+});
 
 // --- Rocket League: the player's in-game name ---------------------------------
 // In the app the name fills in by itself: while Rocket League is open, this

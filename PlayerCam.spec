@@ -18,7 +18,8 @@ datas = [(os.path.join(web, "cam.html"), "web"), (os.path.join(web, "update.js")
          (os.path.join(web, "assets", "games", "valorant.svg"), os.path.join("web", "assets", "games")),
          (os.path.join(web, "assets", "games", "cod.svg"), os.path.join("web", "assets", "games")),
          (os.path.join(web, "assets", "games", "rl.svg"), os.path.join("web", "assets", "games")),
-         (os.path.join(web, "assets", "games", "eafc.svg"), os.path.join("web", "assets", "games"))]
+         (os.path.join(web, "assets", "games", "eafc.svg"), os.path.join("web", "assets", "games")),
+         (os.path.join(web, "assets", "games", "cs2.svg"), os.path.join("web", "assets", "games"))]
 hidden = []
 if sys.platform == "win32":
     # pywebview's Windows window (Edge WebView2) is loaded at runtime.
